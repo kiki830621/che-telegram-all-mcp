@@ -13,7 +13,7 @@ public final class CheTelegramAllMCPServer {
 
         server = Server(
             name: "che-telegram-all-mcp",
-            version: "0.1.0",
+            version: "0.2.0",
             capabilities: .init(tools: .init())
         )
 
@@ -212,6 +212,23 @@ public final class CheTelegramAllMCPServer {
                     "message_ids": arrayOfIntsProp("List of message IDs to mark as read"),
                  ],
                  required: ["chat_id", "message_ids"]),
+
+            // Group Creation
+            tool("create_group",
+                 description: "Create a new basic group chat",
+                 properties: [
+                    "title": prop("string", "Group title"),
+                    "user_ids": arrayOfIntsProp("List of user IDs to add as initial members"),
+                 ],
+                 required: ["title", "user_ids"]),
+
+            tool("add_chat_member",
+                 description: "Add a member to a group chat",
+                 properties: [
+                    "chat_id": prop("integer", "Chat ID"),
+                    "user_id": prop("integer", "User ID to add"),
+                 ],
+                 required: ["chat_id", "user_id"]),
         ]
     }
 
@@ -397,6 +414,21 @@ public final class CheTelegramAllMCPServer {
                     return errorResult("chat_id and message_ids are required")
                 }
                 result = try await tdlib.markAsRead(chatId: chatId, messageIds: msgIds)
+
+            // Group Creation
+            case "create_group":
+                guard let title = args["title"]?.stringValue,
+                      let userIds = int64ArrayArg(args, "user_ids") else {
+                    return errorResult("title and user_ids are required")
+                }
+                result = try await tdlib.createGroup(title: title, userIds: userIds)
+
+            case "add_chat_member":
+                guard let chatId = int64Arg(args, "chat_id"),
+                      let userId = int64Arg(args, "user_id") else {
+                    return errorResult("chat_id and user_id are required")
+                }
+                result = try await tdlib.addChatMember(chatId: chatId, userId: userId)
 
             default:
                 return errorResult("Unknown tool: \(name)")

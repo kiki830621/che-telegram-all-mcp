@@ -9,6 +9,10 @@ public final class TDLibClient {
 
     public private(set) var authState: AuthState = .waitingForParameters
 
+    /// Cached API credentials (from env or tool call).
+    private var cachedApiId: Int?
+    private var cachedApiHash: String?
+
     /// Weak reference holder to break the init capture cycle.
     private class Weak {
         weak var value: TDLibClient?
@@ -75,18 +79,40 @@ public final class TDLibClient {
         switch state {
         case .authorizationStateWaitTdlibParameters:
             authState = .waitingForParameters
+            autoSetParametersIfAvailable()
         case .authorizationStateWaitPhoneNumber:
             authState = .waitingForPhoneNumber
         case .authorizationStateWaitCode:
             authState = .waitingForCode
         case .authorizationStateWaitPassword:
             authState = .waitingForPassword
+            autoSendPasswordIfAvailable()
         case .authorizationStateReady:
             authState = .ready
         case .authorizationStateClosed:
             authState = .closed
         default:
             break
+        }
+    }
+
+    /// Auto-set TDLib parameters from environment variables if available.
+    private func autoSetParametersIfAvailable() {
+        let env = ProcessInfo.processInfo.environment
+        guard let idStr = env["TELEGRAM_API_ID"], let apiId = Int(idStr),
+              let apiHash = env["TELEGRAM_API_HASH"] else { return }
+        cachedApiId = apiId
+        cachedApiHash = apiHash
+        Task { [weak self] in
+            try? await self?.setParameters(apiId: apiId, apiHash: apiHash)
+        }
+    }
+
+    /// Auto-send 2FA password from environment variable if available.
+    private func autoSendPasswordIfAvailable() {
+        guard let password = ProcessInfo.processInfo.environment["TELEGRAM_2FA_PASSWORD"] else { return }
+        Task { [weak self] in
+            try? await self?.sendPassword(password)
         }
     }
 
@@ -328,6 +354,25 @@ public final class TDLibClient {
     public func setChatDescription(chatId: Int64, description: String) async throws -> String {
         guard authState == .ready else { throw TDError.notAuthenticated }
         _ = try await client.setChatDescription(chatId: chatId, description: description)
+        return "{\"ok\": true}"
+    }
+
+    // MARK: - Group Creation
+
+    public func createGroup(title: String, userIds: [Int64]) async throws -> String {
+        guard authState == .ready else { throw TDError.notAuthenticated }
+        let created = try await client.createNewBasicGroupChat(
+            messageAutoDeleteTime: 0,
+            title: title,
+            userIds: userIds
+        )
+        let chat = try await client.getChat(chatId: created.chatId)
+        return toJSON(chatToDict(chat))
+    }
+
+    public func addChatMember(chatId: Int64, userId: Int64) async throws -> String {
+        guard authState == .ready else { throw TDError.notAuthenticated }
+        _ = try await client.addChatMember(chatId: chatId, forwardLimit: 0, userId: userId)
         return "{\"ok\": true}"
     }
 

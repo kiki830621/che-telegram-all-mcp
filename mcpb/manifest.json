@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.3",
   "name": "che-telegram-all-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Full Telegram client MCP Server via TDLib - read all chats, send messages as yourself, manage groups with your personal account",
   "author": {
     "name": "Che Cheng"
@@ -18,7 +18,10 @@
     "mcp_config": {
       "command": "$DIRNAME/server/CheTelegramAllMCP",
       "args": [],
-      "env": {}
+      "env": {
+        "TELEGRAM_API_ID": "",
+        "TELEGRAM_API_HASH": ""
+      }
     }
   },
   "keywords": ["telegram", "tdlib", "messaging", "chat", "personal"]

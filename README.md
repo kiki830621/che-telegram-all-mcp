@@ -46,10 +46,12 @@ Binary location: `.build/release/CheTelegramAllMCP`
 ```bash
 claude mcp add che-telegram-all-mcp \
   -s user \
+  -e TELEGRAM_API_ID=12345678 \
+  -e TELEGRAM_API_HASH=your_api_hash_here \
   -- /path/to/che-telegram-all-mcp/.build/release/CheTelegramAllMCP
 ```
 
-> No env vars needed — API credentials are provided via the `auth_set_parameters` tool during first use.
+> With env vars set, API credentials are auto-configured on startup. You only need to authenticate your phone number once.
 
 ### Option B: Edit config directly
 
@@ -60,7 +62,11 @@ Add to `~/.claude.json`:
   "mcpServers": {
     "che-telegram-all-mcp": {
       "type": "stdio",
-      "command": "/path/to/.build/release/CheTelegramAllMCP"
+      "command": "/path/to/.build/release/CheTelegramAllMCP",
+      "env": {
+        "TELEGRAM_API_ID": "12345678",
+        "TELEGRAM_API_HASH": "your_api_hash_here"
+      }
     }
   }
 }
@@ -74,11 +80,25 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 {
   "mcpServers": {
     "che-telegram-all-mcp": {
-      "command": "/path/to/.build/release/CheTelegramAllMCP"
+      "command": "/path/to/.build/release/CheTelegramAllMCP",
+      "env": {
+        "TELEGRAM_API_ID": "12345678",
+        "TELEGRAM_API_HASH": "your_api_hash_here"
+      }
     }
   }
 }
 ```
+
+### Environment Variables
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `TELEGRAM_API_ID` | Yes | Telegram API ID (numeric) |
+| `TELEGRAM_API_HASH` | Yes | Telegram API hash (string) |
+| `TELEGRAM_2FA_PASSWORD` | No | 2FA password (auto-entered if set) |
+
+> If env vars are not set, you can still use the `auth_set_parameters` tool to provide credentials at runtime.
 
 ## Authentication Flow
 
@@ -94,7 +114,7 @@ Done:   auth_status           →  Should show "ready"
 
 Session data is stored in: `~/Library/Application Support/che-telegram-all-mcp/tdlib/`
 
-## Tools (26)
+## Tools (28)
 
 ### Authentication (6)
 
@@ -134,7 +154,7 @@ Session data is stored in: `~/Library/Application Support/che-telegram-all-mcp/t
 | `forward_messages` | Forward messages |
 | `search_messages` | Search within a chat |
 
-### Group Management (5)
+### Group Management (7)
 
 | Tool | Description |
 |------|-------------|
@@ -143,19 +163,14 @@ Session data is stored in: `~/Library/Application Support/che-telegram-all-mcp/t
 | `unpin_message` | Unpin a message |
 | `set_chat_title` | Change chat title |
 | `set_chat_description` | Change chat description |
+| `create_group` | Create a new basic group |
+| `add_chat_member` | Add a member to a group |
 
 ### Read State (1)
 
 | Tool | Description |
 |------|-------------|
 | `mark_as_read` | Mark messages as read |
-
-### Not Yet Implemented (2)
-
-| Tool | Description |
-|------|-------------|
-| `create_group` | Create a new group |
-| `add_chat_member` | Add a member to a group |
 
 ## Usage Examples
 
@@ -175,7 +190,7 @@ Sources/
 ├── CheTelegramAllMCP/
 │   └── main.swift              # Entry point
 └── CheTelegramAllMCPCore/
-    ├── Server.swift            # MCP Server (26 tools + dispatch)
+    ├── Server.swift            # MCP Server (28 tools + dispatch)
     └── TDLibClient.swift       # TDLib wrapper (auth + all operations)
 ```
 

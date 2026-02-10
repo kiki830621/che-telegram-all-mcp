@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0] - 2026-02-10
+
+### Added
+- Auto-authentication via environment variables (`TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `TELEGRAM_2FA_PASSWORD`)
+- New tools: `create_group`, `add_chat_member`
+
+### Changed
+- TDLib parameters are now auto-set on startup when env vars are present (no manual `auth_set_parameters` call needed)
+- Tool count: 26 → 28
+
 ## [0.1.0] - 2026-02-08
 
 ### Added
